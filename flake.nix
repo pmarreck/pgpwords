@@ -23,7 +23,6 @@
 						bash
 						coreutils
 						gh
-						jujutsu
 						luajit
 						ripgrep
 					];
