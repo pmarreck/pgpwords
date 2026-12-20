@@ -1,66 +1,55 @@
 {
-	description = "PGP wordlist CLI in LuaJIT";
+  description = "PGP word list CLI and interactive guide";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
-	inputs = {
-		nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-	};
+  outputs = { self, nixpkgs }:
+    let
+      systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
+      each = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+    in {
+      devShells = each (pkgs: {
+        default = pkgs.mkShell {
+          packages = with pkgs; [ bash coreutils gh luajit ripgrep nodejs pandoc ];
+        };
+      });
 
-	outputs = { self, nixpkgs }:
-		let
-			systems = [
-				"aarch64-darwin"
-				"aarch64-linux"
-				"x86_64-linux"
-			];
-			forAllSystems = f: nixpkgs.lib.genAttrs systems (system:
-				f (import nixpkgs {
-					inherit system;
-				}));
-		in {
-			devShells = forAllSystems (pkgs: {
-				default = pkgs.mkShell {
-					packages = with pkgs; [
-						bash
-						coreutils
-						gh
-						luajit
-						ripgrep
-					];
-				};
-			});
+      packages = each (pkgs: let
+        pages = import ./web/package.nix { inherit pkgs self; };
+        default = pkgs.runCommand "pgpwords-0.1.0" {
+          nativeBuildInputs = [ pkgs.luajit ];
+        } ''
+          install -Dm755 ${./bin/pgpwords} "$out/bin/pgpwords"
+          patchShebangs "$out/bin"
+          test "$("$out/bin/pgpwords" --encode E582)" = 'topmost Istanbul'
+        '';
+        testRunner = pkgs.writeShellApplication {
+          name = "pgpwords-test";
+          runtimeInputs = with pkgs; [ bash coreutils luajit nodejs ];
+          text = ''
+            export PLAYWRIGHT=${pkgs.playwright-driver}
+            export CHROMIUM=${if pkgs.stdenv.isLinux then "${pkgs.chromium}/bin/chromium" else "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
+            export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
+            export PAGE=${pages}/README.html
+            export PGPWORDS=${default}/bin/pgpwords
+            exec bash tests/run
+          '';
+        };
+      in { inherit default pages testRunner; });
 
-			packages = forAllSystems (pkgs: {
-				default = pkgs.stdenvNoCC.mkDerivation {
-					pname = "pgpwords";
-					version = "0.1.0";
-					src = ./.;
-					nativeBuildInputs = with pkgs; [ coreutils luajit ];
-					installPhase = ''
-						mkdir -p $out/bin
-						cp bin/pgpwords $out/bin/pgpwords
-						chmod +x $out/bin/pgpwords
-						PGPWORDS_BIN=$out/bin/pgpwords luajit -e 'assert(loadfile(os.getenv("PGPWORDS_BIN")))'
-					'';
-				};
-			});
-
-			checks = forAllSystems (pkgs: {
-				test = pkgs.stdenvNoCC.mkDerivation {
-					pname = "pgpwords-test";
-					version = "0.1.0";
-					src = ./.;
-					nativeBuildInputs = [ pkgs.luajit ];
-					doCheck = true;
-					checkPhase = ''
-						patchShebangs test build tests/cli/pgpwords bin || true
-						./test
-						./build
-					'';
-					installPhase = ''
-						mkdir -p $out
-						echo tests passed > $out/result
-					'';
-				};
-			});
-		};
+      checks = each (pkgs: {
+        test = pkgs.runCommand "pgpwords-test" {
+          src = ./.;
+          nativeBuildInputs = [ self.packages.${pkgs.stdenv.hostPlatform.system}.testRunner pkgs.luajit ];
+        } ''
+          cp -R "$src" project
+          cd project
+          chmod u+w bin/pgpwords tests/cli/pgpwords big_o
+          patchShebangs bin tests/cli big_o
+          export HOME="$TMPDIR/home"
+          mkdir -p "$HOME"
+          pgpwords-test
+          touch "$out"
+        '';
+      });
+    };
 }

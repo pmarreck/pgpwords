@@ -1,0 +1,49 @@
+async function mountTerminal(host, prompt, submit) {
+  await GhosttyWeb.init()
+  const term = new GhosttyWeb.Terminal({
+    cols: 38, rows: 4, fontSize: 15, fontFamily: '"Berkeley Mono", ui-monospace, monospace',
+    theme: {background: '#193549', foreground: '#ffffff', yellow: '#ffc600', cursor: '#ffc600'}
+  })
+  host.hidden = false
+  // Ghostty's open() unconditionally calls focus(), including a deferred
+  // second focus. Intercept the call before either can open a soft keyboard.
+  const focus = term.focus
+  term.focus = () => {}
+  try { term.open(host) } finally { term.focus = focus }
+  const fit = () => term.resize(Math.max(18, Math.floor(host.clientWidth / 10)), 4)
+  fit()
+  new ResizeObserver(fit).observe(host)
+  host.querySelector('textarea').setAttribute('aria-label', 'Type hex bytes or PGP words and press Enter')
+  let line = ''
+  const ask = () => term.write('\x1b[33m' + prompt + '\x1b[0m')
+  // @big_o {"function":"terminal::show","id":"console","n":"result characters","work":"characters written","model":"O(n)"}
+  function show(message) {
+    line = ''
+    term.reset()
+    term.writeln(message.replace(/[\x00-\x1f\x7f-\x9f]/g, ' '))
+    ask()
+  }
+  // @big_o {"function":"terminal::type","id":"keyboard","n":"characters received","work":"characters consumed","model":"O(n)"}
+  term.onData(function type(data) {
+    if (data.startsWith('\x1b')) return
+    if (data.length > 256) return show('Input too long.')
+    for (const c of data) {
+      if (c === '\r' || c === '\n') {
+        show(submit(line))
+        return
+      }
+      if (c === '\x7f' || c === '\b') {
+        if (line) { line = line.slice(0, -1); term.write('\b \b') }
+      } else if (/^[ -~]$/.test(c)) {
+        if (line.length === 256) return show('Input too long.')
+        line += c
+        term.write(c)
+      }
+    }
+  })
+  if (matchMedia('(min-width: 800px) and (hover: hover)').matches &&
+      !location.hash && document.activeElement === document.body) {
+    host.querySelector('textarea').focus({preventScroll: true})
+  }
+  return show
+}

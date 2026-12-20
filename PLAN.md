@@ -20,3 +20,8 @@
 - [x] Document width-agnostic endian markers and stream explicit stdin modes. Completed 2026-06-01 07:02 EDT.
   - Behavior: endian markers record interpretation only; `pgpwords` does not reorder bytes or infer value width. Explicit `--encode -` and `--decode -` stream complete units before EOF; stdin auto-detect still buffers to infer mode.
   - Curiosity poke: can `--endian=auto` stream safely without emitting marker bytes before the bounded prefix grammar is resolved?
+
+## Documentation and maintenance
+
+- [x] Remove obsolete development tooling from the shell and ignore list. (impact: 2, exposure: 4, upfront: 1, carrying: 1, id: 01a293c9c60176a7accf8eb3d0f62164, done: 2026-12-20T09:11:00-05:00, commit: 88a8f37)
+- [ ] Build and publish the two-way byte explorer, verify it on Pages, and link it from the README. (impact: 5, exposure: 8, upfront: 5, carrying: 3, id: 01a293c9c6047bc58f8706a9145898e3)

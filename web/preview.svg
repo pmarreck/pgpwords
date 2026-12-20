@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+<rect width="1200" height="630" fill="#132f40"/>
+<g font-family="DejaVu Sans Mono" font-weight="bold" x="90">
+<text x="90" y="124" font-size="56" fill="white">pgpwords</text>
+<text x="90" y="312" font-size="100" fill="#63ebca">@@HEX@@</text>
+<text x="90" y="465" font-size="90" fill="#ffc27e">@@WORDS@@</text>
+<text x="90" y="555" font-size="34" fill="white">One byte. Two positions. Two words.</text>
+</g></svg>

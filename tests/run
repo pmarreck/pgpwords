@@ -1,0 +1,11 @@
+set -u
+failures=0
+run_test() {
+  printf '== %s ==\n' "$1"
+  "$@" || failures=1
+}
+run_test tests/cli/pgpwords
+run_test node tests/opening.mjs
+run_test ./big_o
+run_test node tests/page.mjs "$PAGE"
+exit "$failures"

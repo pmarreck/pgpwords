@@ -2,15 +2,15 @@
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PGPWORDS="$ROOT/bin/pgpwords"
+PGPWORDS="${PGPWORDS:-$ROOT/bin/pgpwords}"
 FIXTURE="$ROOT/tests/fixtures/pgp_wordlist.tsv"
 failures=0
-SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/pgpwords-tests.XXXXXX")"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/pgpwords-tests.XXXXXX")" || exit 1
 STDOUT_FILE="$SCRATCH/stdout"
 STDERR_FILE="$SCRATCH/stderr"
 
 cleanup() {
-	mv "$SCRATCH" ~/.Trash/ 2>/dev/null || rm -rf "$SCRATCH"
+	rm -rf -- "${SCRATCH:?}"
 }
 trap cleanup EXIT
 

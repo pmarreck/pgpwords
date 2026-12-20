@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@ · PGP byte and word explorer</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="canonical" href="@@URL@@README.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="pgpwords · PGP byte and word explorer">
+<meta property="og:description" content="@@DESCRIPTION@@">
+<meta property="og:url" content="@@URL@@README.html">
+<meta property="og:image" content="@@URL@@preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="@@HEX@@ reads as @@WORDS@@">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="pgpwords · PGP byte and word explorer">
+<meta name="twitter:description" content="@@DESCRIPTION@@">
+<meta name="twitter:image" content="@@URL@@preview.png">
+<meta name="twitter:image:alt" content="@@HEX@@ reads as @@WORDS@@">
+<script type="application/json" id="frontmatter">@@META@@</script>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132f40;--paper:#f7f6ef;--mint:#63ebca;--sand:#ffc27e;--mono:"Berkeley Mono",ui-monospace,monospace}
+body{margin:auto;padding:0 4vw;max-width:1240px;background:var(--paper);color:var(--ink);font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+a{color:inherit;text-underline-offset:4px}
+header,footer,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{padding:21px 0;border-bottom:1px solid #acbabb;font:14px var(--mono)}
+nav{gap:22px}
+header b{display:flex;align-items:center;gap:12px}
+header svg{width:34px;height:34px}
+.hero,#editor{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center}
+.hero{padding:32px 0}
+h1{font:bold clamp(46px,6vw,80px)/1 var(--mono);letter-spacing:-.08em;margin:0 0 18px}
+p{margin:10px 0}
+pre,code,input,textarea,button,table,.tag{font-family:var(--mono)}
+pre{margin:0;padding:20px;background:#e5ede9;border-radius:12px;font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+#example pre{border-left:5px solid #13836d}
+#editor[hidden],[hidden]{display:none}
+#editor{background:var(--ink);color:white;border-radius:18px;align-items:stretch;gap:0;overflow:hidden}
+section{min-width:0;padding:clamp(16px,2.4vw,32px)}
+#map{background-color:#1e4051;background-image:radial-gradient(#ffffff18 1px,transparent 1px);background-size:16px 16px}
+h2{font-size:29px;letter-spacing:-.04em;line-height:1.25;margin:0 0 12px}
+.tag,label,small,#status{font-size:14px;color:#c9dfe7}
+button{font-size:14px;border:1px solid #71919d;color:white;background:transparent;min-height:40px;border-radius:7px;padding:6px 12px}
+button,summary{cursor:pointer}
+button:hover{background:#325364}
+#reset{color:var(--mint);border:0;text-decoration:underline;text-underline-offset:4px}
+input,textarea{width:100%;display:block;border:1px solid #7995a1;background:#0e2635;color:white;font-size:18px;line-height:1.4;padding:10px 12px;border-radius:7px;margin:5px 0 10px}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid #ed9827;outline-offset:3px}
+[aria-invalid=true]{border-color:var(--sand)}
+#status{display:block;min-height:26px;margin:5px 0 12px}
+#editor:has([aria-invalid=true]) #status{color:var(--sand)}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+#tty{background:#193549;margin-top:10px;padding:10px;border-radius:8px;overflow:hidden;min-height:96px}
+#tty:focus-within{box-shadow:0 0 0 2px var(--mint)}
+#prompt{font-size:14px;margin-bottom:0;color:#cee4ee}
+#map p{font-size:16px;max-width:48ch}
+#map strong,.even td:first-child{color:var(--mint)}
+#map .odd strong,.odd td:first-child,#map p strong:nth-child(2){color:var(--sand)}
+table{width:100%;table-layout:fixed;border-collapse:collapse;margin:20px 0;font-size:clamp(13px,1.25vw,16px)}
+th,td{padding:12px 2px;text-align:left;border-bottom:1px solid #57717f}
+th{font:14px system-ui;color:#d5e9f2}
+th:first-child{width:22%}th:nth-child(2){width:14%}
+td:nth-child(n+3){color:#b0c7d1}
+td strong{display:inline-block;padding:4px;background:#0e2635;border-radius:5px;max-width:100%}
+article,details{max-width:790px;margin:36px auto}
+article h2{margin-top:36px;scroll-margin-top:22px}
+article pre{margin:18px 0}
+summary{font-weight:bold}details pre{font-size:13px}
+footer{border-top:1px solid #acbabb;border-bottom:0}
+@media(max-width:850px){
+ .hero,#editor{grid-template-columns:1fr;gap:0}
+ .hero{padding:22px 0}
+ #example pre{font-size:clamp(12px,3.5vw,15px);padding:12px}
+ header{padding:12px 0}nav{gap:12px}
+ h1{margin-bottom:10px}h2{font-size:24px}
+ body{font-size:16px}
+ table{font-size:clamp(12px,3.25vw,16px)}
+ th{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><b><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="#132f40"/><path stroke="#63ebca" stroke-width="5" d="M8 13v10m14-14v18"/><path stroke="#ffc27e" stroke-width="5" d="M15 5v26m14-18v10"/></svg>PGP word list</b>
+<nav><a href="#usage">CLI guide</a><a href="https://github.com/pmarreck/pgpwords">GitHub ↗</a></nav></header>
+<main>
+<div class="hero">
+<div><h1>@@TITLE@@</h1>@@LEAD@@</div>
+<div id="example">@@EXAMPLE@@</div>
+</div>
+<div id="panel">
+<div id="editor" hidden>
+<section>
+<div class="row"><h2>Edit either side</h2><button id="reset">Reset</button></div>
+<small>Use made-up data only. Try up to 16 bytes.</small>
+<p><label>Hex bytes<input id="hex" autocomplete="off" autocapitalize="off" spellcheck="false" value="@@HEX@@" aria-describedby="status"></label></p>
+<label>PGP words<textarea id="words" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="status">@@WORDS@@</textarea></label>
+<output id="status" aria-live="polite"></output>
+<div class="presets"><button data-example="82 82">82 82</button><button data-example="00 FF FF 00">00 FF FF 00</button><button data-example="travesty topmost">Swap words</button></div>
+<p id="prompt" hidden>At <code>pgp&gt;</code> type hex or words, then press Enter. Try <code>82 82</code>.</p>
+<div id="tty" hidden></div>
+</section>
+<section id="map">
+<h2>One byte, two words</h2>
+@@RULE@@
+<table aria-label="Words by byte position. The active word is bold.">
+<thead><tr><th>Offset</th><th>Hex</th><th>Even list</th><th>Odd list</th></tr></thead>
+<tbody id="pairs">@@ROWS@@</tbody>
+</table>
+</section>
+</div>
+<div id="fallback">@@RULE@@</div>
+</div>
+<p class="tag" style="color:#305264" id="state">Static example · The explorer requires JavaScript and WebAssembly.</p>
+<article>@@GUIDE@@</article>
+<details><summary>Runtime and licenses</summary>
+<p>The explorer runs the Lua CLI in Wasmoon with a temporary, in-memory filesystem. Ghostty renders a data prompt. There is no shell, server processing, or saved input.</p>
+<pre>@@LICENSE@@</pre></details>
+</main>
+<footer><span>pgpwords · @@REVISION@@</span><a href="#example">Back to example ↑</a></footer>
+<script>@@WASMOON@@</script>
+<script>@@GHOSTTY@@</script>
+<script>
+@@APP@@
+window.runtime = Promise.resolve().then(async () => {
+  if (!window.WebAssembly) return
+  await start(new wasmoon.LuaFactory('data:application/octet-stream;base64,@@WASM@@'), @@SOURCE@@)
+  document.querySelector('#fallback').hidden = true
+}).catch(error => {
+  document.querySelector('#editor').hidden = true
+  console.warn(error)
+})
+</script></body></html>
