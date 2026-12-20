@@ -1,7 +1,7 @@
 async function mountTerminal(host, prompt, submit) {
   await GhosttyWeb.init()
   const term = new GhosttyWeb.Terminal({
-    cols: 38, rows: 4, fontSize: 15, fontFamily: '"Berkeley Mono", ui-monospace, monospace',
+    cols: 38, rows: 4, fontSize: 15, fontFamily: '"Berkeley Mono", "DejaVu Sans Mono", ui-monospace, monospace',
     theme: {background: '#193549', foreground: '#ffffff', yellow: '#ffc600', cursor: '#ffc600'}
   })
   host.hidden = false
@@ -20,7 +20,13 @@ async function mountTerminal(host, prompt, submit) {
   window.addEventListener('focus', syncCursor)
   window.addEventListener('blur', syncCursor)
   syncCursor()
-  const fit = () => term.resize(Math.max(18, Math.floor(host.clientWidth / 10)), 4)
+  // Match the rendered grid even when a fallback font has wider cells.
+  const fit = () => {
+    const cell = term.renderer.getMetrics().width
+    const cols = Math.max(1, Math.floor(host.clientWidth / cell))
+    term.resize(cols, 4)
+    host.dataset.columns = String(term.cols)
+  }
   fit()
   new ResizeObserver(fit).observe(host)
   host.querySelector('textarea').setAttribute('aria-label', 'Type hex bytes or PGP words and press Enter')
