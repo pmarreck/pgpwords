@@ -15,6 +15,10 @@
 
       packages = each (pkgs: let
         pages = import ./web/package.nix { inherit pkgs self; };
+        elm = import ./web/elm { inherit pkgs; };
+        # Keep Pages on the working Ghostty release until the shared
+        # line editor and renderer are available. Test both builds.
+        elmGuide = import ./web/package.nix { inherit pkgs self; elmBundle = elm.bundle; };
         default = pkgs.runCommand "pgpwords-0.1.0" {
           nativeBuildInputs = [ pkgs.luajit ];
         } ''
@@ -39,13 +43,16 @@
             ''}
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
             export PAGE=${pages}/README.html
+            test -e ${elm.checks}
+            export ELM_GUIDE=${elmGuide}/README.html
             export PGPWORDS=${default}/bin/pgpwords
             exec bash tests/run
           '';
         };
-      in { inherit default pages testRunner; });
+      in { inherit default pages elmGuide testRunner; });
 
       checks = each (pkgs: {
+        elm = (import ./web/elm { inherit pkgs; }).checks;
         test = pkgs.runCommand "pgpwords-test" {
           src = ./.;
           nativeBuildInputs = [ self.packages.${pkgs.stdenv.hostPlatform.system}.testRunner pkgs.luajit ];

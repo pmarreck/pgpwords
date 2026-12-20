@@ -1,4 +1,4 @@
-{ pkgs, self }:
+{ pkgs, self, elmBundle ? null }:
 let
   wasmoon = pkgs.fetchurl {
     url = "https://registry.npmjs.org/wasmoon/-/wasmoon-1.16.0.tgz";
@@ -16,7 +16,7 @@ let
   revision = if self ? rev && self ? revCount
     then "r${toString self.revCount}-${builtins.substring 0 6 self.rev}"
     else "development";
-in pkgs.runCommand "pgpwords-pages" {
+in pkgs.runCommand (if elmBundle == null then "pgpwords-pages" else "pgpwords-elm-guide") {
   nativeBuildInputs = [ pkgs.nodejs pkgs.pandoc pkgs.resvg ];
   src = pkgs.lib.fileset.toSource {
     root = ../.;
@@ -26,5 +26,5 @@ in pkgs.runCommand "pgpwords-pages" {
   cd "$src"
   mkdir "$out"
   node web/generate.mjs "$out" ${runtime} ${pkgs.dejavu_fonts}/share/fonts/truetype \
-    "${self.rev or "unavailable"}" "${revision}"
+    "${self.rev or "unavailable"}" "${revision}" ${pkgs.lib.optionalString (elmBundle != null) (toString elmBundle)}
 ''

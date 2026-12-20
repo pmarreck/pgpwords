@@ -1,0 +1,54 @@
+body{max-width:3100px;padding-inline:clamp(14px,4vw,106px)}
+.mark{background:var(--ink);height:34px;width:34px;display:inline-block;border-radius:8px;position:relative}
+.mark:before{content:"";position:absolute;left:7px;top:10px;width:4px;height:14px;background:var(--mint);box-shadow:6px -5px var(--sand),12px 1px var(--mint),18px -2px var(--sand)}
+.hero{gap:clamp(12px,3vw,80px)}
+.hero p,article p,article ul,details p{max-width:72ch}
+.hero>*,.workspace>*,#editor>*{min-width:0}
+#editor{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"fields map" "console map"}
+#inputs{grid-area:fields;padding-bottom:8px}
+#map{grid-area:map}
+#console{grid-area:console;background:#123246}
+#console pre{font-size:14px;padding:10px 12px;margin:8px 0;background:#0d283a;color:white;max-height:18em;overflow:auto;line-height:1.45}
+.command{display:flex;align-items:center;gap:8px}
+.command button{flex:none;white-space:nowrap}
+#console #invocation{color:#afeadf;font-size:16px;min-width:0;margin:4px 0}
+#console details{margin:12px 0}
+#console summary{border-color:#648492}
+#state{color:#305264}
+#licenses{margin-block:32px}
+#licenses pre{max-height:55vh;overflow:auto}
+summary{padding:12px 8px;border-block:1px solid #acbabb}
+a,button,summary,summary::marker{cursor:pointer}
+summary:hover,summary:focus-visible,details[open]>summary{background:#1d685a;color:white}
+nav a:hover,footer a:hover,article a:hover{color:#106250;text-decoration-thickness:3px}
+#reset:hover{text-decoration-thickness:3px}
+#editor,#licenses,#example{scroll-margin-top:12px}
+@media(max-width:850px){
+  #editor,.hero{grid-template-columns:minmax(0,1fr)}
+  #editor{grid-template-areas:"fields" "map" "console"}
+  #inputs{padding-bottom:18px}
+  nav{width:100%;gap:8px}
+  header{font-size:13px}
+  .row{gap:4px}.row button{padding-inline:4px}.row h2{font-size:22px}
+  th:first-child{width:21%}th:nth-child(2){width:12%}
+  td strong{padding:2px}
+  article pre{padding:12px}
+}
+@media(min-width:1280px){
+  section{padding:clamp(18px,1.5vw,32px)}
+  #inputs{padding-bottom:24px}
+  #editor{grid-template-columns:1fr 1.12fr 1.15fr;grid-template-areas:"fields map console"}
+  .hero{grid-template-columns:minmax(0,72ch) minmax(0,1fr)}
+  article{max-width:unset;columns:2;column-gap:5vw}
+  article h2{break-after:avoid;margin-top:12px}
+  article pre,article p,article ul{break-inside:avoid}
+}
+@media(min-width:2180px){
+  .workspace{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:3vw;align-items:start}
+  .workspace article{columns:auto;margin:0;max-width:78ch}
+  .workspace article h2:first-child{margin-top:0}
+  .hero{grid-template-columns:1fr 1.2fr 1fr}
+  #example{grid-column:2/-1;max-width:76ch;width:100%}
+  section{padding:26px}
+  body{font-size:19px}
+}

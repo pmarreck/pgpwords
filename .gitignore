@@ -6,3 +6,5 @@ zig-out/
 result
 AGENTS*.md
 CLAUDE*.md
+
+elm-stuff/

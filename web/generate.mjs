@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const [out, runtime, fonts, commit, revision] = process.argv.slice(2)
+const [out, runtime, fonts, commit, revision, elm] = process.argv.slice(2)
 const read = path => fs.readFileSync(path, 'utf8')
 const url = 'https://pmarreck.github.io/pgpwords/'
 // @big_o {"function":"generate::markup","id":"markdown","n":"Markdown bytes","work":"bytes passed to Pandoc","model":"O(n)"}
@@ -17,9 +17,9 @@ const [even, odd] = phrase.split(' ')
 if (first !== second || !odd) throw Error('The opening must show a repeated byte')
 const description = escape(lead.replaceAll('`',''))
 const license = ['pgpwords', read('LICENSE'), 'Wasmoon', read(runtime+'/lua/LICENSE'),
-  'ghostty-web', read(runtime+'/terminal/LICENSE'), 'Lua and libghostty (MIT)',
+  ...(elm ? [read(elm+'/licenses'), 'Lua (MIT)'] : ['ghostty-web', read(runtime+'/terminal/LICENSE'), 'Lua and libghostty (MIT)']),
   'Copyright (c) 1994-2026 Lua.org, PUC-Rio',
-  'Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors',
+  ...(elm ? [] : ['Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors']),
   read('LICENSE').slice(read('LICENSE').indexOf('Permission is hereby granted'))].join('\n')
 const pieces = {
   TITLE: escape(title.slice(2)), DESCRIPTION: description, URL: url,
@@ -31,16 +31,18 @@ const pieces = {
     '<tr><td>'+offset+'</td><td>'+escape(first)+'</td><td>'+escape(even)+'</td><td>'+escape(odd)+'</td></tr>').join(''),
   WASMOON: read(runtime+'/lua/dist/index.js'),
   WASM: fs.readFileSync(runtime+'/lua/dist/glue.wasm').toString('base64'),
-  GHOSTTY: read(runtime+'/terminal/dist/ghostty-web.umd.cjs'),
+  GHOSTTY: elm ? '' : read(runtime+'/terminal/dist/ghostty-web.umd.cjs'),
+  ELM: elm ? read(elm+'/elm.js') : '',
+  RESPONSIVE: elm ? read('web/responsive.css') : '',
   SOURCE: json(read('bin/pgpwords')),
-  APP: ['cli','terminal','explorer'].map(name => read('web/'+name+'.js')).join('\n')
+  APP: (elm ? ['engine','ports'] : ['cli','terminal','explorer']).map(name => read('web/'+name+'.js')).join('\n')
 }
-const html = read('web/page.html').replace(/@@([A-Z]+)@@/g, (_, key) => {
+const html = read(elm ? 'web/elm/page.html' : 'web/page.html').replace(/@@([A-Z]+)@@/g, (_, key) => {
   if (!Object.hasOwn(pieces, key)) throw Error('Unknown template field '+key)
   return pieces[key]
 })
 // Emscripten sets HOME in its memory filesystem to /home/web_user.
-if (/<\/script/i.test(pieces.GHOSTTY + pieces.WASMOON) ||
+if (/<\/script/i.test(pieces.GHOSTTY + pieces.WASMOON + pieces.ELM + pieces.APP) ||
     /\/nix\/store\/|\/home\/(?!web_user")/.test(html))
   throw Error('Unexpected path or script terminator in bundle')
 fs.writeFileSync(out+'/README.html', html)
