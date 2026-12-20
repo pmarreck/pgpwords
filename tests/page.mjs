@@ -1,3 +1,4 @@
+import { checkSelection } from './selection.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -87,6 +88,7 @@ async function checkCursor() {
 }
 
 try {
+  await checkSelection(browser, url)
   await checkCursor()
   for (const [width, mode] of [[1280, 'live'], [360, 'live'], [320, 'static'], [390, 'no-wasm']]) {
     const page = await browser.newPage({ viewport: {width, height: 850}, javaScriptEnabled: mode !== 'static', hasTouch: width < 600 })
