@@ -57,6 +57,7 @@ textarea{resize:vertical}
 #editor:has([aria-invalid=true]) #status{color:var(--sand)}
 .presets{display:flex;flex-wrap:wrap;gap:8px}
 #tty{background:#193549;margin-top:10px;padding:10px;border-radius:8px;overflow:hidden;min-height:96px}
+#tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 #tty:focus-within{box-shadow:0 0 0 2px var(--mint)}
 #prompt{font-size:14px;margin-bottom:0;color:#cee4ee}
 #map p{font-size:16px;max-width:48ch}

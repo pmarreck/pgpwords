@@ -25,3 +25,4 @@
 
 - [x] Remove obsolete development tooling from the shell and ignore list. (impact: 2, exposure: 4, upfront: 1, carrying: 1, id: 01a293c9c60176a7accf8eb3d0f62164, done: 2026-12-20T09:11:00-05:00, commit: 88a8f37)
 - [x] Publish the [byte and word explorer](https://pmarreck.github.io/pgpwords/README.html) and link it from the README. Verified all 512 mappings in Chromium plus narrow, reset and fallback behavior. (impact: 5, exposure: 8, upfront: 5, carrying: 3, id: 01a293c9c6047bc58f8706a9145898e3, done: 2026-12-20T09:31:35-05:00, commit: c34bb68)
+- [x] Hide the terminal's browser caret and verify the Ghostty block blinks only with active keyboard focus. (impact: 3, exposure: 9, upfront: 2, carrying: 1, id: 01a29482d7307c668051e425b0a7d4e4, done: 2026-12-20T12:55:38-05:00)

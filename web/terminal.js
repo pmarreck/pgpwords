@@ -10,6 +10,16 @@ async function mountTerminal(host, prompt, submit) {
   const focus = term.focus
   term.focus = () => {}
   try { term.open(host) } finally { term.focus = focus }
+  // Ghostty draws the block. The keyboard textarea can retain DOM focus
+  // while another window is active, so track both kinds of focus.
+  const syncCursor = () => {
+    term.options.cursorBlink = document.hasFocus() && host.matches(':focus-within')
+  }
+  host.addEventListener('focusin', syncCursor)
+  host.addEventListener('focusout', syncCursor)
+  window.addEventListener('focus', syncCursor)
+  window.addEventListener('blur', syncCursor)
+  syncCursor()
   const fit = () => term.resize(Math.max(18, Math.floor(host.clientWidth / 10)), 4)
   fit()
   new ResizeObserver(fit).observe(host)
