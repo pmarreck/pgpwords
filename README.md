@@ -11,6 +11,8 @@ pgpwords --decode 'topmost travesty'
 
 Counting from zero, **even** positions use the first word list and **odd** positions use the second. Swap those two words and the decoder rejects `travesty` at position 0. A substitution from the correct list can still pass.
 
+[Try the byte and word explorer](https://pmarreck.github.io/pgpwords/README.html) to edit either side and see both words for every byte.
+
 ## Usage
 
 With Nix installed, run `nix run github:pmarreck/pgpwords -- --encode E582`. For repeated use, run `nix profile add github:pmarreck/pgpwords` and use the command directly.

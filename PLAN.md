@@ -24,4 +24,4 @@
 ## Documentation and maintenance
 
 - [x] Remove obsolete development tooling from the shell and ignore list. (impact: 2, exposure: 4, upfront: 1, carrying: 1, id: 01a293c9c60176a7accf8eb3d0f62164, done: 2026-12-20T09:11:00-05:00, commit: 88a8f37)
-- [ ] Build and publish the two-way byte explorer, verify it on Pages, and link it from the README. (impact: 5, exposure: 8, upfront: 5, carrying: 3, id: 01a293c9c6047bc58f8706a9145898e3)
+- [x] Publish the [byte and word explorer](https://pmarreck.github.io/pgpwords/README.html) and link it from the README. Verified all 512 mappings in Chromium plus narrow, reset and fallback behavior. (impact: 5, exposure: 8, upfront: 5, carrying: 3, id: 01a293c9c6047bc58f8706a9145898e3, done: 2026-12-20T09:31:35-05:00, commit: c34bb68)

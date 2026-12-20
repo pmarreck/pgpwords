@@ -27,7 +27,16 @@
           runtimeInputs = with pkgs; [ bash coreutils luajit nodejs ];
           text = ''
             export PLAYWRIGHT=${pkgs.playwright-driver}
-            export CHROMIUM=${if pkgs.stdenv.isLinux then "${pkgs.chromium}/bin/chromium" else "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
+            ${if pkgs.stdenv.isLinux then "export CHROMIUM=${pkgs.chromium}/bin/chromium" else ''
+              unset CHROMIUM
+              export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.selectBrowsers {
+                withChromium = false;
+                withChromiumHeadlessShell = true;
+                withFirefox = false;
+                withWebkit = false;
+                withFfmpeg = false;
+              }}
+            ''}
             export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
             export PAGE=${pages}/README.html
             export PGPWORDS=${default}/bin/pgpwords
