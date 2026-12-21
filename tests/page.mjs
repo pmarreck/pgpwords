@@ -39,6 +39,10 @@ try {
     if (mode !== 'static') await page.evaluate(() => window.runtime)
     if (mode === 'live') await page.waitForSelector('#editor[aria-busy=false]')
     if (mode === 'no-wasm') await page.waitForSelector('#fallback')
+    const credit = get('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
+    assert.equal(await credit.isVisible(), true)
+    assert.equal(await credit.innerText(), 'Berkeley Mono')
+    assert.match(await get('footer').innerText(), /Berkeley Mono by U\.S\. Graphics Company/)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     if (mode !== 'live') {
       assert.equal(await get('#example').isVisible(), true)
