@@ -4,8 +4,8 @@ import {edit} from './guide.mjs'
 
 const {checkPulse} = await import(process.env.GHOSTTY_FRAMES)
 
-export async function checkCursor(browser, url) {
-  const page = await browser.newPage({viewport:{width:1280,height:850}})
+async function openTerminal(browser, url, deviceScaleFactor) {
+  const page = await browser.newPage({viewport:{width:1280,height:850},deviceScaleFactor})
   // Freeze only the animation timeline. Elm still schedules actual renders.
   await page.addInitScript(() => {
     window.tick = 0
@@ -25,6 +25,17 @@ export async function checkCursor(browser, url) {
   await page.goto(url.href)
   await page.evaluate(() => window.runtime)
   await page.waitForSelector('#editor[aria-busy=false]')
+  assert.equal(await page.evaluate(() => devicePixelRatio),deviceScaleFactor)
+  return page
+}
+
+async function checkGlyph(page) {
+  const colors = await page.evaluate('('+checkPulse.toString()+')(window.testTerminal,document.querySelector("#tty"), time => {window.tick=time})')
+  assert.equal(colors.length,5)
+}
+
+export async function checkCursor(browser, url) {
+  const page = await openTerminal(browser,url,1)
   const styles = await page.evaluate(() => {
     const caret = el => getComputedStyle(el).caretColor
     const tty = document.querySelector('#tty')
@@ -116,8 +127,14 @@ export async function checkCursor(browser, url) {
   await frame(1000, full)
   // The shared contract also checks the underlying glyph, native timer,
   // application-hidden cursor and composition with the existing render pass.
-  const checked = await page.evaluate('('+checkPulse.toString()+')(window.testTerminal,document.querySelector("#tty"), time => {window.tick=time})')
-  assert.equal(checked.length,5)
+  await checkGlyph(page)
   await page.close()
+  for (const scale of [1.25,2]) {
+    const scaled = await openTerminal(browser,url,scale)
+    await scaled.locator('#hex').focus()
+    await checkGlyph(scaled)
+    await scaled.close()
+  }
+  console.log('ok cursor glyph at 1x, 1.25x and 2x')
   console.log('ok terminal caret, pulse, blur, visibility, refocus, motion, typing and fragment', JSON.stringify(pulse))
 }
