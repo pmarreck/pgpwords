@@ -14,21 +14,35 @@ async function boot(factory, source, flags) {
     guide:contents(node.querySelector('article')), licenses:node.querySelector('#licenses pre').textContent
   }})
   const send = app.ports.event.send
-  if (!document.querySelector('#editor')) return
-  let engine, disposed = false
+  if (!document.querySelector('#tty')) return
+  let engine, terminal, ready
+  const first = new Promise(resolve => { ready = resolve })
   function receive(packet) {
     try {
-      if (packet.tag !== 'run' || !Number.isSafeInteger(packet.id)) throw Error('Unknown Elm request')
-      send({tag:'result', id:packet.id, ...engine.execute(packet)})
-    } catch {
-      send({tag:'failed', reason:'The local CLI could not complete the command. Reload to restart.'})
+      if (packet.tag === 'paint' && typeof packet.output === 'string' &&
+          typeof packet.text === 'string' && /^[ -~]{0,256}$/.test(packet.text) &&
+          typeof packet.prompt === 'string' && /^[ -~]{1,16}$/.test(packet.prompt) &&
+          [packet.row,packet.column,packet.columns,packet.cursor].every(n => Number.isInteger(n) && n >= 0) &&
+          packet.column < packet.columns && packet.cursor <= packet.text.length &&
+          packet.row * packet.columns + packet.column === packet.prompt.length + packet.cursor) {
+        terminal?.paint(packet)
+        ready()
+      } else if (packet.tag === 'run' && Number.isSafeInteger(packet.id)) {
+        send({tag:'result', id:packet.id, ...engine.execute(packet)})
+      } else throw Error('Unknown Elm request')
+    } catch (error) {
+      send({tag:'failed',reason:error.message})
+      ready()
     }
   }
-  const dispose = event => {
-    if (event.persisted) return
+  app.ports.request.subscribe(receive)
+  let disposed = false
+  const dispose = e => {
+    if (e.persisted) return
     disposed = true
     window.removeEventListener('pagehide', dispose)
     app.ports.request.unsubscribe(receive)
+    terminal?.dispose()
     engine?.dispose()
   }
   window.addEventListener('pagehide', dispose)
@@ -38,9 +52,19 @@ async function boot(factory, source, flags) {
       await new Promise(resolve => window.addEventListener('load', resolve, {once:true}))
     }
     if (disposed) return engine.dispose()
-    app.ports.request.subscribe(receive)
-    send({tag:'ready', anchor:location.hash.slice(1)})
   } catch {
     send({tag:'failed',reason:'The local CLI requires WebAssembly. The examples and CLI guide remain available.'})
+    return
   }
+  try {
+    terminal = await mountTerminal(document.querySelector('#tty'), send)
+    if (disposed) return terminal.dispose()
+    send({tag:'ready',columns:terminal.columns(),anchor:location.hash.slice(1)})
+  } catch {
+    send({tag:'terminalError',reason:'Use the editable fields above.'})
+  }
+  await first
+  await new Promise(requestAnimationFrame)
+  if (!disposed && !location.hash && document.activeElement === document.body &&
+      matchMedia('(min-width: 800px) and (hover:hover)').matches) terminal?.focus()
 }

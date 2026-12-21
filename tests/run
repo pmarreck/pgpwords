@@ -8,5 +8,4 @@ run_test tests/cli/pgpwords
 run_test node tests/opening.mjs
 run_test ./big_o
 run_test node tests/page.mjs "$PAGE"
-run_test node tests/elm.mjs "$ELM_GUIDE"
 exit "$failures"

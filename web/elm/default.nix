@@ -8,6 +8,7 @@ let
     printf '\n%s\n' ${lib.escapeShellArg name} >> "$out/licenses"
     cat "$ELM_HOME/${elm.version}/packages/${name}/${version}/LICENSE" >> "$out/licenses"
   '') (deps.direct // deps.indirect));
+  shared = import ../ghostty.nix { inherit pkgs; };
   inputs = [ ./elm.json ./src ];
   env = import ./nix/elm-home.nix {
     inherit pkgs elm;
@@ -22,6 +23,7 @@ let
     fileset = lib.fileset.unions (inputs ++ files);
   };
   prepare = env + ''
+    cp ${shared.editor} src/LineEditor.elm
     export HOME="$TMPDIR" GHCRTS=-N2
   '';
 in {
@@ -35,6 +37,8 @@ in {
       mkdir -p "$out"
       uglifyjs compressed.js --mangle --output "$out/elm.js"
       ${licenses}
+      echo "LineEditor and Ghostty adapter v1" >> "$out/licenses"
+      cat ${shared.license} >> "$out/licenses"
     '';
     dontInstall = true;
   };

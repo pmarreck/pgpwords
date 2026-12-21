@@ -108,7 +108,8 @@ export async function checkGuide(browser, url) {
         ['aa de 29',['aa','de','29']]
       ]) {
         const native = nativeCLI(args,complete)
-        await get('#invocation').fill(command)
+        await get('#tty textarea').focus()
+        await page.keyboard.type(command)
         await edit(page, () => page.keyboard.press('Enter'))
         assert.equal(await get('#result').textContent(), (native.stderr || native.stdout).trimEnd(), command)
         assert.equal(await get('#exit').innerText(), 'Exit '+native.status, command)

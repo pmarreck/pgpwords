@@ -13,6 +13,7 @@ type Runtime
     = Starting
     | Positioning String
     | Live
+    | FieldsOnly String
     | Offline String
 
 
@@ -123,7 +124,8 @@ view doc runtime model =
                 ]
             , H.details [ id "licenses" ]
                 [ H.summary [] [ text "Runtime and licenses" ]
-                , p [] [ text "Lua runs in Wasmoon with an in-memory filesystem. No shell, server processing or saved input." ]
+                , p [] [ text "Lua runs in Wasmoon with an in-memory filesystem. Ghostty displays a prompt for pgpwords only. No shell, server processing or saved input." ]
+                , p [] [ text "The terminal uses ", a [ href "https://usgraphics.com/products/berkeley-mono" ] [ text "Berkeley Mono" ], text " by U.S. Graphics Company when installed. No font files are distributed." ]
                 , H.pre [] [ text doc.licenses ]
                 ]
             ]
@@ -146,8 +148,24 @@ runtimeStatus runtime =
         Live ->
             "Local Lua · WebAssembly · No data leaves this page"
 
+        FieldsOnly reason ->
+            "Local Lua · Terminal unavailable. " ++ reason
+
         Offline message ->
             "Static example · " ++ message
+
+
+interactive : Runtime -> Bool
+interactive runtime =
+    case runtime of
+        Live ->
+            True
+
+        FieldsOnly _ ->
+            True
+
+        _ ->
+            False
 
 
 editor : Document -> Runtime -> Explorer.Model -> Html Action
@@ -185,10 +203,10 @@ editor doc runtime model =
     in
     div
         [ id "editor"
-        , A.property "inert" (E.bool (runtime /= Live))
+        , A.property "inert" (E.bool (not (interactive runtime)))
         , attribute "data-id" (String.fromInt model.id)
         , attribute "aria-busy"
-            (if runtime /= Live || Explorer.busy model.state then
+            (if not (interactive runtime) || Explorer.busy model.state then
                 "true"
 
              else
@@ -230,8 +248,9 @@ editor doc runtime model =
             , p [ id "prompt" ]
                 [ text "Enter hex, words or CLI arguments. Try "
                 , code [] [ text "--encode --endian=big 82 82" ]
-                , text " and press Enter. Use up to 280 ASCII characters. No shell or files."
+                , text " and press Enter. The prompt accepts 256 ASCII characters. No shell or files."
                 ]
+            , div [ id "tty", A.hidden (interactive runtime && runtime /= Live) ] []
             , H.details []
                 [ H.summary [] [ text "Standard input for - or @stdin" ]
                 , label []

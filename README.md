@@ -76,7 +76,7 @@ nix flake check
 
 The CLI lives in `bin/pgpwords`. Use `nix develop` to run it with LuaJIT from a checkout. The page build combines this README, the same CLI, and the template in `web/`. The browser runs Lua in WebAssembly. The byte explorer uses the stock word lists and displays up to 16 bytes.
 
-To try the Elm guide during the terminal migration, run `nix build .#elmGuide` and open `result/README.html`. In **Command**, enter `--encode --endian=big 82 82` or enter `--encode -` and put sample hex in **Standard input**. The form runs the CLI locally with up to 280 printable ASCII characters and 256 characters of stdin. Single or double quotes group arguments. Shell commands and file access are unavailable. Use made-up data.
+The guide uses Elm. At the `pgp>` prompt or in **Command**, enter `--encode --endian=big 82 82` or enter `--encode -` and put sample hex in **Standard input**. The prompt accepts 256 printable ASCII characters. Use arrows, Home, End, Backspace and Delete to edit, Up and Down for history and Enter to run the whole line. The form accepts 280 characters and 256 characters of stdin. Single or double quotes group arguments. Shell commands and file access are unavailable. Use made-up data.
 
 ## References
 

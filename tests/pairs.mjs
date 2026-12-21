@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-const source = readFileSync('web/explorer.js', 'utf8')
+const source = readFileSync('web/engine.js', 'utf8')
 assert.match(source, /@big_o .*"id":"pair_rows"/)
 const pairs = runInNewContext(source + '\npairs')
 let previous = 0

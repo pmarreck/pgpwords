@@ -6,6 +6,7 @@ import Explorer exposing (Origin(..), ResultState(..))
 import Html exposing (Html)
 import Json.Decode as D
 import Json.Encode as E
+import LineEditor
 import Page exposing (Action(..))
 import Protocol
 import Task
@@ -26,8 +27,15 @@ type Msg
 type alias Model =
     { document : Page.Document
     , explorer : Explorer.Model
+    , line : LineEditor.Editor
+    , columns : Int
     , runtime : Page.Runtime
     }
+
+
+emptyLine : LineEditor.Editor
+emptyLine =
+    LineEditor.init { limit = 256, historyLimit = 20 }
 
 
 main : Program D.Value Model Msg
@@ -44,10 +52,10 @@ init : D.Value -> ( Model, Cmd Msg )
 init flags =
     case D.decodeValue Page.documentDecoder flags of
         Ok doc ->
-            ( Model doc Explorer.initial Page.Starting, Cmd.none )
+            ( Model doc Explorer.initial emptyLine 38 Page.Starting, Cmd.none )
 
         Err problem ->
-            ( Model Page.blank Explorer.initial (Page.Offline (D.errorToString problem)), Cmd.none )
+            ( Model Page.blank Explorer.initial emptyLine 38 (Page.Offline (D.errorToString problem)), Cmd.none )
 
 
 view : Model -> Html Msg
@@ -56,7 +64,11 @@ view model =
 
 
 type Input
-    = Ready String
+    = Ready String Int
+    | Resize Int
+    | Keys String
+    | Paste String
+    | NoTerminal String
     | Failed String
     | Answer Protocol.Reply
 
@@ -68,7 +80,19 @@ decodeInput =
             (\tag ->
                 case tag of
                     "ready" ->
-                        D.map Ready (D.field "anchor" D.string)
+                        D.map2 Ready (D.field "anchor" D.string) columnsDecoder
+
+                    "resize" ->
+                        D.map Resize columnsDecoder
+
+                    "terminalError" ->
+                        D.map NoTerminal (D.field "reason" D.string)
+
+                    "keys" ->
+                        D.map Keys (D.field "data" D.string)
+
+                    "paste" ->
+                        D.map Paste (D.field "data" D.string)
 
                     "failed" ->
                         D.map Failed (D.field "reason" D.string)
@@ -78,6 +102,19 @@ decodeInput =
 
                     _ ->
                         D.fail "Unknown browser event"
+            )
+
+
+columnsDecoder : D.Decoder Int
+columnsDecoder =
+    D.field "columns" D.int
+        |> D.andThen
+            (\columns ->
+                if columns > 5 then
+                    D.succeed columns
+
+                else
+                    D.fail "No space for the prompt"
             )
 
 
@@ -96,7 +133,7 @@ update msg model =
             reset model
 
         Act (Edit origin) ->
-            launch origin model
+            launch origin { model | line = emptyLine }
 
         Act (Draft text) ->
             ( { model | explorer = { explorer | draft = Just text } }, Cmd.none )
@@ -112,17 +149,58 @@ update msg model =
                 Ok (Failed reason) ->
                     fail reason model
 
-                Ok (Ready anchor) ->
+                Ok (NoTerminal reason) ->
+                    reset { model | runtime = Page.FieldsOnly reason }
+
+                Ok (Resize columns) ->
+                    redraw { model | columns = columns }
+
+                Ok (Paste text) ->
+                    redraw { model | line = LineEditor.paste text model.line }
+
+                Ok (Keys chunk) ->
+                    typeKeys chunk model
+
+                Ok (Ready anchor columns) ->
                     if String.isEmpty anchor then
-                        reset { model | runtime = Page.Live }
+                        reset { model | runtime = Page.Live, columns = columns }
 
                     else
-                        reset { model | runtime = Page.Positioning anchor }
+                        reset { model | runtime = Page.Positioning anchor, columns = columns }
 
                 Ok (Answer reply) ->
-                    ( { model | explorer = Explorer.accept reply explorer }
-                    , restoreFragment model.runtime
-                    )
+                    if reply.id == explorer.id && Explorer.busy explorer.state then
+                        redraw { model | explorer = Explorer.accept reply explorer }
+
+                    else
+                        ( model, Cmd.none )
+
+
+typeKeys : String -> Model -> ( Model, Cmd Msg )
+typeKeys chunk model =
+    let
+        ( line, submissions ) =
+            LineEditor.feed chunk model.line
+
+        next : Model
+        next =
+            { model | line = line }
+    in
+    case submissions of
+        [] ->
+            redraw next
+
+        first :: rest ->
+            List.foldl submit (launch (Prompt first) next) rest
+
+
+submit : String -> ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
+submit command ( model, previous ) =
+    let
+        ( next, effect ) =
+            launch (Prompt command) model
+    in
+    ( next, Cmd.batch [ previous, effect ] )
 
 
 
@@ -155,7 +233,7 @@ reset model =
         explorer =
             model.explorer
     in
-    launch (Hex model.document.exampleHex) { model | explorer = { explorer | stdin = "" } }
+    launch (Hex model.document.exampleHex) { model | line = emptyLine, explorer = { explorer | stdin = "" } }
 
 
 launch : Origin -> Model -> ( Model, Cmd Msg )
@@ -174,4 +252,38 @@ launch origin model =
             ( next, request (Explorer.invoke args explorer) )
 
         _ ->
-            ( next, Cmd.none )
+            redraw next
+
+
+redraw : Model -> ( Model, Cmd Msg )
+redraw model =
+    let
+        line : { text : String, cursor : Int }
+        line =
+            LineEditor.snapshot model.line
+
+        prompt : String
+        prompt =
+            "pgp> "
+
+        cell : { row : Int, column : Int }
+        cell =
+            LineEditor.position { columns = model.columns, prefix = String.length prompt } model.line
+    in
+    ( model
+    , Cmd.batch
+        [ restoreFragment model.runtime
+        , request
+            (E.object
+                [ ( "tag", E.string "paint" )
+                , ( "output", E.string (Explorer.output model.explorer.state) )
+                , ( "text", E.string line.text )
+                , ( "cursor", E.int line.cursor )
+                , ( "prompt", E.string prompt )
+                , ( "columns", E.int model.columns )
+                , ( "row", E.int cell.row )
+                , ( "column", E.int cell.column )
+                ]
+            )
+        ]
+    )
